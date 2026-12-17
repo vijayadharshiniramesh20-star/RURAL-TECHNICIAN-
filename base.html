@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RuralTech AI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header><h1>RuralTech AI</h1><nav><a href="/">Ask</a> <a href="/diagnose">Camera diagnose</a> <a href="/history">Repair history</a></nav></header>
+<main>{% block main %}{% endblock %}</main>
+</body>
+</html>
