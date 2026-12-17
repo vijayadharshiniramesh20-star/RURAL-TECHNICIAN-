@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>Offline-First AI Knowledge System</h2>
+<p>Ask questions across multiple domains. Get knowledge support for rural communities.</p>
+<div class="question-box">
+<form method="POST" action="/ask">
+<input type="text" name="question" placeholder="Ask your question here..." required>
+<button type="submit">Ask AI</button>
+</form>
+</div>
+{% if answer %}<div class="answer"><h3>Answer</h3><p>{{ answer }}</p></div>{% endif %}
+{% endblock %}

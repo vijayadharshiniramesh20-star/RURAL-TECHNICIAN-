@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>Camera diagnose</h2>
+<p class="warn">Motor-ah thodurathukku munnadi main supply OFF pannunga.</p>
+<label>Motor photo <input type="file" id="photo" accept="image/*" capture="environment"></label>
+<p id="status"></p>
+<label>Fault (photo illana neengale select pannunga)
+<select id="pick"><option value="">Select fault</option>
+{% for k, v in faults.items() %}<option value="{{ k }}">{{ v.name }}</option>{% endfor %}</select></label>
+<div id="confirm" hidden><p id="question"></p><button type="button" id="yes">Aama</button> <button type="button" id="no">Illa</button></div>
+<form id="solution" method="POST" action="/save" hidden>
+<h3 id="name"></h3><ol id="steps"></ol>
+<p>Thevaiyaana part: <b id="part"></b></p>
+<input type="hidden" name="fault" id="fault">
+<input name="motor" id="motor" placeholder="Motor name / model" required>
+<input name="rating" id="rating" placeholder="Part rating (label paathu ezhudhunga)">
+<input name="customer" placeholder="Customer name">
+<input name="notes" placeholder="Notes">
+<button type="submit">Fix aachu, save pannu</button>
+</form>
+<script src="/static/lib/tf.min.js"></script>
+<script src="/static/lib/teachablemachine-image.min.js"></script>
+<script>
+const FAULTS = {{ faults|tojson }};
+const $ = id => document.getElementById(id);
+let model, current;
+
+function askConfirm(key) {
+  current = key;
+  $("solution").hidden = true;
+  $("confirm").hidden = !key;
+  if (key) $("question").textContent = FAULTS[key].ask;
+}
+$("pick").onchange = e => { $("status").textContent = ""; askConfirm(e.target.value); };
+
+$("photo").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  askConfirm(""); $("pick").value = "";
+  $("status").textContent = "Paakkuren...";
+  try {
+    model = model || await tmImage.load("/static/model/model.json", "/static/model/metadata.json");
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+    const best = (await model.predict(img)).sort((a, b) => b.probability - a.probability)[0];
+    if (best.probability < 0.7 || !FAULTS[best.className]) {
+      $("status").textContent = "Fault clear-ah theriyala. Innoru photo edunga, illa select pannunga.";
+      return;
+    }
+    $("status").textContent = `${FAULTS[best.className].name} maari theriyudhu (${Math.round(best.probability * 100)}%)`;
+    $("pick").value = best.className;
+    askConfirm(best.className);
+  } catch (err) {
+    $("status").textContent = "Model load aagala. static/model folder check pannunga, illa fault select pannunga.";
+  }
+};
+
+async function loadRating() {
+  const res = await fetch(`/part?motor=${encodeURIComponent($("motor").value)}&fault=${current}`);
+  $("rating").value = (await res.json()).rating;
+}
+$("motor").onchange = loadRating;
+
+$("yes").onclick = () => {
+  const f = FAULTS[current];
+  $("name").textContent = f.name;
+  $("part").textContent = f.part;
+  $("fault").value = current;
+  $("steps").replaceChildren(...f.steps.map(s => Object.assign(document.createElement("li"), { textContent: s })));
+  $("solution").hidden = false;
+  if ($("motor").value) loadRating();
+};
+$("no").onclick = () => {
+  askConfirm(""); $("pick").value = "";
+  $("status").textContent = "Appo vera fault. Innoru photo edunga, illa select pannunga.";
+};
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>Repair history</h2>
+<form><input name="q" value="{{ q }}" placeholder="Motor or customer name"> <button>Search</button></form>
+{% for r in rows %}
+<div class="answer"><b>{{ r.motor }}</b> ({{ r.repair_date }})<br>{{ r.fault }}, part: {{ r.part }}<br>{{ r.customer }} {{ r.notes }}</div>
+{% else %}<p>Innum record illa. Camera diagnose la oru repair save pannunga.</p>{% endfor %}
+{% endblock %}
